@@ -1,4 +1,4 @@
-import woacmpy_v1.woacmpy_global as wg
+import woacmpy_v2.woacmpy_global as wg
 
 
 # ====================== Utility functions for WOACMPY ============================

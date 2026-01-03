@@ -2,12 +2,13 @@ import numpy as np
 from datetime import datetime,timedelta
 from netCDF4 import Dataset
 import os
-import woacmpy_v1.woacmpy_classes as wc
-import woacmpy_v1.woacmpy_global as wg
+import woacmpy_v2.woacmpy_classes as wc
+import woacmpy_v2.woacmpy_global as wg
 
 
 # ================= Class and functions to work with observations in WOACMPY ===============
 
+# This file needs to be updated and generalized for woacmpy_v2.
 
 class StormObs:
 

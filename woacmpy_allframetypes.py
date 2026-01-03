@@ -4,13 +4,13 @@ import matplotlib.cm as cm
 import matplotlib.ticker as mticker
 import matplotlib.colors as mcols
 from matplotlib.patches import FancyArrowPatch
-import woacmpy_v1.woacmpy_classes as wc
-import woacmpy_v1.woacmpy_global as wg
-import woacmpy_v1.woacmpy_observations as wo
-import woacmpy_v1.woacmpy_funcs as wf
-import woacmpy_v1.woacmpy_derivedflds as wd
-from woacmpy_v1.curlyvectors_BK import curly_vectors
-from woacmpy_v1.woacmpy_utilities import indx
+import woacmpy_v2.woacmpy_classes as wc
+import woacmpy_v2.woacmpy_global as wg
+import woacmpy_v2.woacmpy_observations as wo
+import woacmpy_v2.woacmpy_funcs as wf
+import woacmpy_v2.woacmpy_derivedflds as wd
+from woacmpy_v2.curlyvectors_BK import curly_vectors
+from woacmpy_v2.woacmpy_utilities import indx
 from datetime import datetime,timedelta
 import cartopy.crs as ccrs
 from cartopy.mpl.gridliner import LONGITUDE_FORMATTER,LATITUDE_FORMATTER
@@ -741,8 +741,9 @@ def plot_map(fr,steplist):
                 plotdoms = [fr.doms[0]]
             for d in plotdoms:
                 if d in [1,2,3]:    # ATM domains
-                    lon = fr.runs[0].myfields[ 1][d].grdata[steplist[0],:,:]
-                    lat = fr.runs[0].myfields[ 2][d].grdata[steplist[0],:,:]
+                    if wg.which_ATM[0] == 'WRF':
+                        lon = fr.runs[0].myfields[indx('lon_WRF')][d].grdata[steplist[0],:,:]
+                        lat = fr.runs[0].myfields[indx('lat_WRF')][d].grdata[steplist[0],:,:]    # ***stop***
                     if fr.typeparams['2Dfield'][6] == 'All3WRFDoms':
                         All3WRFDoms_lon.append(lon)
                         All3WRFDoms_lat.append(lat)

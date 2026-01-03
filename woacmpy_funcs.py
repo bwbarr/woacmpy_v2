@@ -1,12 +1,13 @@
 import numpy as np
 from netCDF4 import Dataset
 from datetime import datetime,timedelta
-import woacmpy_v1.woacmpy_global as wg
-import woacmpy_v1.woacmpy_classes as wc
-import woacmpy_v1.woacmpy_observations as wo
-import woacmpy_v1.woacmpy_track as wt
-from woacmpy_v1.pyhycom import thickness2depths
-from woacmpy_v1.woacmpy_utilities import indx
+from dateutil.relativedelta import relativedelta
+import woacmpy_v2.woacmpy_global as wg
+import woacmpy_v2.woacmpy_classes as wc
+import woacmpy_v2.woacmpy_observations as wo
+import woacmpy_v2.woacmpy_track as wt
+from woacmpy_v2.pyhycom import thickness2depths
+from woacmpy_v2.woacmpy_utilities import indx
 from wrf import getvar,interplevel
 import gsw
 from scipy.interpolate import griddata
@@ -25,21 +26,30 @@ def initialize_fields():
     set_RMWfilt_inputs()    # Set fields for WRF fields filtered by RMW limits
 
     # 1. Add fields that won't be covered by big loop in step 2 =======================
-    # Import lat/lon for all domains and WRF landmask since they're regularly used
+    # Import lat/lon and landmask for all domains since they're regularly used
     for r in wc.Run.AllRuns:
         for d in [1,2,3]:    # Atmospheric model
             if wg.active_doms[d]:
-                add_field(r,1,d,'Nat')
-                add_field(r,2,d,'Nat')
-                add_field(r,3,d,'Nat')
+                if wg.which_ATM[0] == 'WRF':
+                    add_field(r,indx('lon_WRF') ,d,'Nat')
+                    add_field(r,indx('lat_WRF') ,d,'Nat')
+                    add_field(r,indx('mask_WRF'),d,'Nat')
         for d in [4,5,6]:    # Wave model
             if wg.active_doms[d]:
-                add_field(r,13,d,'Nat')
-                add_field(r,14,d,'Nat')
+                if wg.which_WAV[0] == 'UMWM':
+                    add_field(r,indx('lon_UMWM'),d,'Nat')
+                    add_field(r,indx('lat_UMWM'),d,'Nat')
         for d in [7,8,9]:    # Ocean model
             if wg.active_doms[d]:
-                add_field(r,16,d,'Nat')
-                add_field(r,17,d,'Nat')
+                if wg.which_OCN[0] == 'MOM6':
+                    add_field(r,indx('geolon_MOM6'),d,'Nat')
+                    add_field(r,indx('geolat_MOM6'),d,'Nat')
+                elif wg.which_OCN[0] == 'HYC':
+                    pass
+                    # HYCOM fields are for UWIN-CM but have not been updated in a long time.
+                    # Code for HYCOM will likely be removed.
+                    #add_field(r,16,d,'Nat')
+                    #add_field(r,17,d,'Nat')
     # If Map with curly vectors used, import required fields
     for fi in wc.Fig.AllFigs:
         for fr in fi.myframes:
@@ -280,7 +290,7 @@ def add_field(r,fld,dom,fldtype):
         if fldtype == 'Nat':
             if (wg.field_info[fld][2] in ['WRF','WRTIN'] and dom in [1,2,3]) or \
                (wg.field_info[fld][2] in ['UMWM'] and dom in [4,5,6]) or \
-               (wg.field_info[fld][2] in ['HYC']  and dom in [7,8,9]):    # Native field requested on its own model component's grid
+               (wg.field_info[fld][2] in ['MOM6'] and dom in [7,8,9]):    # Native field requested on its own model component's grid
                 r.field_impswitches[fld,dom] = 1
                 wc.Field.AllNativeFields.append(r.myfields[fld][dom])
             else:    # Native field must be remapped from another model component
@@ -289,7 +299,7 @@ def add_field(r,fld,dom,fldtype):
                     remap_from_dom = wg.remap_from_ATM
                 elif wg.field_info[fld][2] in ['UMWM']:    # Remap from designated WAV model domain
                     remap_from_dom = wg.remap_from_WAV
-                elif wg.field_info[fld][2] in ['HYC']:    # Remap from designated OCN model domain
+                elif wg.field_info[fld][2] in ['MOM6']:    # Remap from designated OCN model domain
                     remap_from_dom = wg.remap_from_OCN
                 r.myfields[fld][remap_from_dom] = wc.Field()
                 r.field_impswitches[fld,remap_from_dom] = 1
@@ -341,6 +351,7 @@ def import_fields():
                     if 1 in r.field_impswitches[:,j]:
                         for i in range(1,len(r.myfields)):    # Loop over available fields
                             if r.field_impswitches[i,j] == 1:    # Field is requested, so import it
+                                # Get netCDF file
                                 if j in [1,2,3]:    # ATM domains
                                     if wg.field_info[i][2] == 'SPRWRT':
                                         ncfile = r.sprwrt_path+'/sprayHFs_d02_'+currentTime.isoformat().replace('T','_')+'.nc'
@@ -355,9 +366,10 @@ def import_fields():
                                         ncfile = r.sprwrt_path+'/sprayHFs_glb_'+currentTime.isoformat().replace('T','_')+'.nc'
                                     else:
                                         ncfile = r.run_path+'/output/umwmout_'+currentTime.strftime('%Y-%m-%d_%H:%M:%S')+'.nc'
-                                elif j in [7]:    # OCN domain, only single HYCOM domain used right now
-                                    ncfile = r.run_path+'/archv.'+currentTime.strftime('%Y_%j_%H')+'.nc'
+                                elif j in [7]:    # OCN domain, only single MOM6 domain used right now
+                                    ncfile = r.run_path+'/'+r.casename+'.mom6.h.'+wg.which_MOM6_vertcoord+'.'+currentTime.strftime('%Y-%m')+'.nc.'+wg.which_MOM6_tile
                                 nc = Dataset(ncfile,'r')
+                                # Import fields
                                 if i == 9:    # WRF SLP, obtained using wrf python function
                                     r.myfields[i][j].grdata.append(getvar(nc,'slp',meta=False))
                                 elif i in [34,35]:    # WRF fields taken at Z-staggered model level 1
@@ -410,12 +422,30 @@ def import_fields():
                                     r.myfields[i][j].grdata.append(nc.variables[wg.field_info[i][3]][0,:,:,:])
                                 elif i in [117,147]:    # Spray droplet spectra fields -- only occurs with WRTIN
                                     r.myfields[i][j].grdata.append(nc.variables[wg.field_info[i][3]][0,:,:,:])
+                                elif i in [indx('geolon_MOM6'),indx('geolat_MOM6')]:    # MOM6 lat/lon, comes from h.static file
+                                    ncfile = r.run_path+'/'+r.casename+'.mom6.h.static.nc.'+wg.which_MOM6_tile
+                                    nc = Dataset(ncfile,'r')
+                                    r.myfields[i][j].grdata.append(nc.variables[wg.field_info[i][3]][:,:])
+                                elif i in [indx('th_ocn'),indx('salinity'),indx('ucur_SX'),indx('vcur_SY'),indx('rhopot0')]:    # MOM6 3D fields
+                                    r.myfields[i][i].grdata.append(nc.variables[wg.field_info[i][3]][0,:,:,:])
+                                elif i in [indx('mlotst'),indx('sst'),indx('sss'),indx('curspdsfc')]:    # MOM6 2D fields from h.sfc file
+                                    ncfile = r.run_path+'/'+r.casename+'.mom6.h.sfc.'+currentTime.strftime('%Y-%m')+'.nc.'+wg.which_MOM6_tile
+                                    nc = Dataset(ncfile,'r')
+                                    if r.timedel[0] == 'days':    # Extract fields at selected day
+                                        r.myfields[i][j].grdata.append(nc.variables[wg.field_info[i][3]][currentTime.day-1,:,:])
+                                    elif r.timedel[0] == 'months':    # Calculate mean of all days in month
+                                        allmonth = nc.variables[wg.field_info[i][3]][:,:,:]
+                                        r.myfields[i][j].grdata.append(np.mean(allmonth,axis=0))
                                 else:    # For all other variables, import normally as 2D fields
                                     r.myfields[i][j].grdata.append(nc.variables[wg.field_info[i][3]][0,:,:])
             if r.timedel[0] == 'hours':
                 currentTime += timedelta(hours=r.timedel[1])
             elif r.timedel[0] == 'minutes':
                 currentTime += timedelta(minutes=r.timedel[1])
+            elif r.timedel[0] == 'days':
+                currentTime += timedelta(days=r.timedel[1])
+            elif r.timedel[0] == 'months':
+                currentTime += relativedelta(months=+r.timedel[1])
             if currentTime > r.endTime:break
         # Convert to numpy arrays
         for j in [1,2,3,4,5,6,7,8,9]:
@@ -432,6 +462,7 @@ def import_fields():
     #    f.grdata = np.array(f.grdata)
 
     # 2. Remap fields if needed, only works for 2D fields ===========================================
+    # This has not been updated for woacmpy_v2.
     for r in wc.Run.AllRuns:    # Loop over runs
         for j in [1,2,3,4,5,6,7,8,9]:
             if wg.active_doms[j]:

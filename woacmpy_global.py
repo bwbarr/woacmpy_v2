@@ -8,7 +8,7 @@
 field_info = [[      0,     'dummy'],
               [      1,   'lon_WRF',  'WRF',    'XLONG',       [], 'Longitude [$\degree \, E$]'                                   ],
               [      2,   'lat_WRF',  'WRF',     'XLAT',       [], 'Latitude [$\degree \, N$]'                                    ],
-              [      3,  'mask_WRF',  'WRF',    'XLAND',       [], ''                                                             ],    # Land=1, water=2
+              [      3,  'mask_WRF',  'WRF',    'XLAND',       [], 'Land Mask: Land=1, Water=2'                                   ],
               [      4,       'u10',  'WRF',      'U10',       [], 'X Component of 10-m Windspeed [$m \, s^{-1}$]'                ],
               [      5,       'v10',  'WRF',      'V10',       [], 'Y Component of 10-m Windspeed [$m \, s^{-1}$]'                ],
               [      6,    'wspd10',  'DER',         '',    [4,5], '10-m Windspeed [$m \, s^{-1}$]'                               ],
@@ -795,8 +795,21 @@ field_info = [[      0,     'dummy'],
               [    787,'Ch10Nfilt_OFF_E','DER',      '',    [640], '10m Neutral SH Transfer Coefficient [-]'                      ],
               [    788,'Ch10Nfilt_OFF_F','DER',      '',    [688], '10m Neutral SH Transfer Coefficient [-]'                      ],
               [    789,'Cq10Nfilt_OFF_E','DER',      '',    [641], '10m Neutral LH Transfer Coefficient [-]'                      ],
-              [    790,'Cq10Nfilt_OFF_F','DER',      '',    [689], '10m Neutral LH Transfer Coefficient [-]'                      ]]
-
+              [    790,'Cq10Nfilt_OFF_F','DER',      '',    [689], '10m Neutral LH Transfer Coefficient [-]'                      ],
+              [    791,             'geolon_MOM6', 'MOM6',   'geolon',                 [], 'MOM6 Longitude at Cell Center [$\degree ,\ E$]'                     , []],
+              [    792,             'geolat_MOM6', 'MOM6',   'geolat',                 [], 'MOM6 Latitude at Cell Center [$\degree ,\ N$]'                      , []],
+              [    793,                  'th_ocn', 'MOM6',   'thetao',                 [], 'Seawater Potential Temperature [$\degree C$]'                       , []],
+              [    794,                'salinity', 'MOM6',       'so',                 [], 'Seawater Salinity [$psu$]'                                          , []],
+              [    795,                 'ucur_SX', 'MOM6',       'uo',                 [], 'Seawater X-Staggered X-Velocity Component [$m \, s^{-1}$]'          , []],
+              [    796,                 'vcur_SY', 'MOM6',       'vo',                 [], 'Seawater Y-Staggered Y-Velocity Component [$m \, s^{-1}$]'          , []],
+              [    797,                 'rhopot0', 'MOM6',  'rhopot0',                 [], 'Seawater Potential Density w.r.t. Surface [$kg \, m^{-3}$]'         , []],
+              [    798,                  'mlotst', 'MOM6',   'mlotst',                 [], 'Ocean Mixed Layer Thickness Defined by Sigma T [$m$]'               , []],
+              [    799,                    'ucur',  'DER',         '',              [795], 'Seawater X-Velocity Component at Cell Center [$m \, s^{-1}$]'       , ['ucurr_SX']],
+              [    800,                    'vcur',  'DER',         '',              [796], 'Seawater Y-Velocity Component at Cell Center [$m \, s^{-1}$]'       , ['vcurr_SY']],
+              [    801,                  'curspd',  'DER',         '',          [799,800], 'Current Speed [$m \, s^{-1}$]'                                      , ['ucur','vcur']],
+              [    802,                     'sst', 'MOM6',      'tos',                 [], 'Sea Surface Temperature [$\degree C$]'                              , []],
+              [    803,                     'sss', 'MOM6',      'sos',                 [], 'Sea Surface Salinity [$psu$]'                                       , []],
+              [    804,               'curspdsfc', 'MOM6',    'speed',                 [], 'Surface Current Speed [$m \, s^{-1}$]'                              , []]]
 
 # List of derived fields
 derived_fld_indx = [6,10,12,27,32,33,40,41,45,46,47,49,52,53,54,56,59,60,63,68,69,71,80,95,100,101,131,161,191,\
@@ -811,15 +824,21 @@ derived_fld_indx = [6,10,12,27,32,33,40,41,45,46,47,49,52,53,54,56,59,60,63,68,6
         698,699,700,701,702,703,704,705,706,707,708,709,710,711,712,713,714,715,716,717,718,719,720,721,722,723,724,725,726,727,\
         728,729,730,731,732,733,734,735,736,737,738,739,740,741,742,752,766,767,768,769,770,771,772,773,774,775,776,777,778,\
         779,780,781,782,783,784,785,786,787,788,789,790,\
-        550,551,552,553,554,555,556,557,558,559,560,561,562,563,564,565,566,567,568,569]
+        550,551,552,553,554,555,556,557,558,559,560,561,562,563,564,565,566,567,568,569,\
+        799,800,801]
 
 # Global switches and settings
 active_doms = [None,False,False,False,False,False,False,False,False,False]
-useSRinfo = False    # True to get storm-relative information from w2c
-remap_from_ATM = None
-remap_from_WAV = None
-remap_from_OCN = None
-global_UMWM = False    # UMWM solo run on global grid
+which_ATM = ['WRF' ,'UWIN-CM']    # Which atmospheric model? [general system, specific configuration]
+which_WAV = ['UMWM','UWIN-CM']    # Which wave model? [general system, specific configuration]
+which_OCN = ['MOM6','CESM']    # Which ocean model? [general system, specific configuration]
+useSRinfo = False    # True to get storm-relative information from UWIN-CM's w2c
+which_MOM6_tile = None    # If using MOM6 ocean output, this sets the output tile: '0000', '0001', '0002', or '0003'
+which_MOM6_vertcoord = None    # If using MOM6 ocean output, this sets the output vertical coordinate: 'native', 'rho2', or 'z'
+remap_from_ATM = None    # If remapping from ATM to another grid, this is the ATM source grid number (1, 2, or 3)
+remap_from_WAV = None    # If remapping from WAV to another grid, this is the WAV source grid number (4, 5, or 6)
+remap_from_OCN = None    # If remapping from OCN to another grid, this is the OCN source grid number (7, 8, or 9)
+global_UMWM = False    # UMWM solo run on global grid; change to True if using this grid
 wrfout_NUWRF = False    # NU-WRF wrfout file names have different format; change to True if using NU-WRF
 inps_spr4_uwincm  = [40,54,46,49,72,27,24,22,23,21,15]    # Input fields if using spraylibs_v4 with UWIN-CM output and grids
 inps_spr4_umwmglb = [94,95,96,97,98,27,24,22,23,21,99]    # Input fields if using spraylibs_v4 with global UMWM output and grid

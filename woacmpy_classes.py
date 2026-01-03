@@ -1,5 +1,5 @@
 import numpy as np
-import woacmpy_v1.woacmpy_global as wg
+import woacmpy_v2.woacmpy_global as wg
 import coare_spray_v1.ssgf as csp
 
 
@@ -10,13 +10,16 @@ class Run:    # Output for one model run
 
     AllRuns = []
 
-    def __init__(self,run_path,w2c_path,w2c_filename,sprwrt_path=None,thermo_path=None):
+    def __init__(self,run_path,w2c_path=None,w2c_filename=None,sprwrt_path=None,thermo_path=None,\
+            casename=None,hasObs=False):
 
-        self.run_path = run_path    # Path to uwincm run
-        self.w2c_path = w2c_path    # Path to vortex tracking results
-        self.w2c_filename = w2c_filename    # Filename of vortex tracking results
+        self.run_path = run_path    # Path to run output
+        self.w2c_path = w2c_path    # For UWIN-CM TCs, path to vortex tracking results
+        self.w2c_filename = w2c_filename    # For UWIN-CM TCs, filename of vortex tracking results
         self.sprwrt_path = sprwrt_path    # Path to previously written spray calculation output
         self.thermo_path = thermo_path    # Path for thermodynamic fields used for global spray analysis
+        self.casename = casename    # For MOM6 in CESM, this is the CESM casename
+        self.hasObs = hasObs    # True if woacmpy_observations is used to plot obs for this event
         Run.AllRuns.append(self)
 
         self.tag = ''    # Short name used for legend entries, titles, etc.
