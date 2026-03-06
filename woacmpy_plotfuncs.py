@@ -4,13 +4,14 @@ import matplotlib.cm as cm
 import matplotlib.ticker as mticker
 import matplotlib.colors as mcols
 from matplotlib.patches import FancyArrowPatch
-import woacmpy_v1.woacmpy_classes as wc
-import woacmpy_v1.woacmpy_global as wg
-import woacmpy_v1.woacmpy_observations as wo
-import woacmpy_v1.woacmpy_funcs as wf
-import woacmpy_v1.woacmpy_allframetypes as wa
-from woacmpy_v1.curlyvectors_BK import curly_vectors
+import woacmpy_v2.woacmpy_classes as wc
+import woacmpy_v2.woacmpy_global as wg
+import woacmpy_v2.woacmpy_observations as wo
+import woacmpy_v2.woacmpy_funcs as wf
+import woacmpy_v2.woacmpy_allframetypes as wa
+from woacmpy_v2.curlyvectors_BK import curly_vectors
 from datetime import datetime,timedelta
+from dateutil.relativedelta import relativedelta
 import cartopy.crs as ccrs
 from cartopy.mpl.gridliner import LONGITUDE_FORMATTER,LATITUDE_FORMATTER
 import cartopy.feature as cfeature
@@ -93,8 +94,17 @@ def make_figure(fi,steplist,details):
             currentTime = startTime + timedelta(hours=timedel[1]*steplist[0])
         elif timedel[0] == 'minutes':
             currentTime = startTime + timedelta(minutes=timedel[1]*steplist[0])
+        elif timedel[0] == 'days':
+            currentTime = startTime + timedelta(days=timedel[1]*steplist[0])
+        elif timedel[0] == 'months':
+            currentTime = startTime + relativedelta(months=+(timedel[1]*steplist[0]))
         if fi.title[0] is not None:
-            plt.suptitle(fi.title[0]+'\n'+currentTime.strftime('%H:%M:%S UTC %d %b %Y'),weight='bold',fontsize=fi.title[1])
+            if timedel[0] in ['hours','minutes']:
+                plt.suptitle(fi.title[0]+'\n'+currentTime.strftime('%H:%M:%S UTC %d %b %Y'),weight='bold',fontsize=fi.title[1])
+            elif timedel[0] == 'days':
+                plt.suptitle(fi.title[0]+'\n'+currentTime.strftime('%d %b %Y'),weight='bold',fontsize=fi.title[1])
+            elif timedel[0] == 'months':
+                plt.suptitle(fi.title[0]+'\n'+currentTime.strftime('%b %Y'),weight='bold',fontsize=fi.title[1])
     elif fi.type == 'AllStepsSameTimes':
         if fi.title[0] is not None:
             plt.suptitle(fi.title[0]+'\n'  +startTime.strftime('%H:%M:%S UTC %d %b %Y')+' through ' \
@@ -133,6 +143,10 @@ def make_figure(fi,steplist,details):
             figname=fi.figtag+'_'+datetag+'_'+strmtag+currentTime.strftime('%y%m%d%H')+'.png'
         elif timedel[0] == 'minutes':
             figname=fi.figtag+'_'+datetag+'_'+strmtag+currentTime.strftime('%y%m%d%H%M')+'.png'
+        elif timedel[0] == 'days':
+            figname=fi.figtag+'_'+datetag+'_'+strmtag+currentTime.strftime('%y%m%d')+'.png'
+        elif timedel[0] == 'months':
+            figname=fi.figtag+'_'+datetag+'_'+strmtag+currentTime.strftime('%y%m')+'.png'
     elif fi.type == 'AllStepsSameTimes':
         if timedel[0] == 'hours':
             figname=fi.figtag+'_'+datetag+'_'+strmtag  +startTime.strftime('%y%m%d%H')+'to' \

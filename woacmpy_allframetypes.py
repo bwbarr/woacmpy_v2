@@ -727,35 +727,32 @@ def plot_map(fr,steplist):
 
     if steplist is None:
         steplist = fr.runs[0].steplist
-    All3WRFDoms_lon = []
-    All3WRFDoms_lat = []
-    All3WRFDoms_field2D = []
 
     # 1. Plot 2D field ----------------------------------------------------------
     if fr.typeparams['2Dfield'][0] is not None:
-        # Get 2D data to plot
-        if fr.typeparams['2Dfield'][0] in ['Model','ModelDiff','ModelPctDiff']:    # Plot model results
-            if fr.typeparams['2Dfield'][6] == 'All3WRFDoms':    # Overlay fields from all 3 WRF domains
+        # Plot model fields (only option now, plotting obs may come later)
+        if fr.typeparams['2Dfield'][0] in ['Model','ModelDiff','ModelPctDiff']:
+            # Choose whether to plot one domain or overlay WRF nests
+            if fr.typeparams['2Dfield'][6] == 'All3WRFDoms':
                 plotdoms = [1,2,3]
             else:
                 plotdoms = [fr.doms[0]]
+            # Import data and plot fields
             for d in plotdoms:
+                # Get lat/lon grids
                 if d in [1,2,3]:    # ATM domains
                     if wg.which_ATM[0] == 'WRF':
                         lon = fr.runs[0].myfields[indx('lon_WRF')][d].grdata[steplist[0],:,:]
-                        lat = fr.runs[0].myfields[indx('lat_WRF')][d].grdata[steplist[0],:,:]    # ***stop***
-                    if fr.typeparams['2Dfield'][6] == 'All3WRFDoms':
-                        All3WRFDoms_lon.append(lon)
-                        All3WRFDoms_lat.append(lat)
+                        lat = fr.runs[0].myfields[indx('lat_WRF')][d].grdata[steplist[0],:,:]
                 elif d in [4,5,6]:    # WAV domains
-                    lon = fr.runs[0].myfields[13][d].grdata[steplist[0],:,:]
-                    lat = fr.runs[0].myfields[14][d].grdata[steplist[0],:,:]
+                    if wg.which_WAV[0] == 'UMWM':
+                        lon = fr.runs[0].myfields[indx('lon_UMWM')][d].grdata[steplist[0],:,:]
+                        lat = fr.runs[0].myfields[indx('lat_UMWM')][d].grdata[steplist[0],:,:]
                 elif d in [7,8,9]:    # OCN domains
-                    lon = fr.runs[0].myfields[16][d].grdata[steplist[0],:,:]
-                    lat = fr.runs[0].myfields[17][d].grdata[steplist[0],:,:]
-                if fr.fldindx[0] in [591,592]:    # Plot running max value, uses its own grid
-                    lon = wg.lon_MaxField
-                    lat = wg.lat_MaxField
+                    if wg.which_OCN[0] == 'MOM6':
+                        lon = fr.runs[0].myfields[indx('geolon_MOM6')][d].grdata[steplist[0],:,:]
+                        lat = fr.runs[0].myfields[indx('geolat_MOM6')][d].grdata[steplist[0],:,:]
+                # Get 2D field to plot
                 if fr.filter is None:
                     z0 = fr.runs[0].myfields[fr.fldindx[0]][d].grdata[steplist[0],:,:]
                     if fr.typeparams['2Dfield'][0] in ['ModelDiff','ModelPctDiff']:
@@ -770,34 +767,24 @@ def plot_map(fr,steplist):
                     field2D = z1 - z0
                 elif fr.typeparams['2Dfield'][0] == 'ModelPctDiff':    # Don't interpolate, assumes same grid
                     field2D = (z1 - z0)/z0*100
-                if fr.typeparams['2Dfield'][6] == 'All3WRFDoms':
-                    All3WRFDoms_field2D.append(field2D)
-        # Plot fields
-        if fr.typeparams['2Dfield'][6] == 'All3WRFDoms':    # Plot d03 over d02 over d01
-            if fr.typeparams['2Dfield'][5] == 'lin':
-                plt.contourf(All3WRFDoms_lon[0],All3WRFDoms_lat[0],All3WRFDoms_field2D[0],fr.typeparams['2Dfield'][1],              cmap=fr.typeparams['2Dfield'][2],extend='both',zorder=0)
-                plt.contourf(All3WRFDoms_lon[1],All3WRFDoms_lat[1],All3WRFDoms_field2D[1],fr.typeparams['2Dfield'][1],              cmap=fr.typeparams['2Dfield'][2],extend='both',zorder=0)
-                plt.contourf(All3WRFDoms_lon[2],All3WRFDoms_lat[2],All3WRFDoms_field2D[2],fr.typeparams['2Dfield'][1],              cmap=fr.typeparams['2Dfield'][2],extend='both',zorder=0)
-            elif fr.typeparams['2Dfield'][5] == 'log':
-                plt.contourf(All3WRFDoms_lon[0],All3WRFDoms_lat[0],All3WRFDoms_field2D[0],np.power(10.,fr.typeparams['2Dfield'][1]),cmap=fr.typeparams['2Dfield'][2],extend='both',zorder=0,norm=mcols.LogNorm())
-                plt.contourf(All3WRFDoms_lon[1],All3WRFDoms_lat[1],All3WRFDoms_field2D[1],np.power(10.,fr.typeparams['2Dfield'][1]),cmap=fr.typeparams['2Dfield'][2],extend='both',zorder=0,norm=mcols.LogNorm())
-                plt.contourf(All3WRFDoms_lon[2],All3WRFDoms_lat[2],All3WRFDoms_field2D[2],np.power(10.,fr.typeparams['2Dfield'][1]),cmap=fr.typeparams['2Dfield'][2],extend='both',zorder=0,norm=mcols.LogNorm())
-        else:    # Plot the field for the one requested domain
-            if fr.typeparams['2Dfield'][5] == 'lin':
-                plt.contourf(lon,lat,field2D,fr.typeparams['2Dfield'][1],              cmap=fr.typeparams['2Dfield'][2],extend='both',zorder=0)
-            elif fr.typeparams['2Dfield'][5] == 'log':
-                plt.contourf(lon,lat,field2D,np.power(10.,fr.typeparams['2Dfield'][1]),cmap=fr.typeparams['2Dfield'][2],extend='both',zorder=0,norm=mcols.LogNorm())
-        if fr.typeparams['2Dfield'][3]:    # Add colorbar
+                # Plot 2D field
+                if fr.typeparams['2Dfield'][5] == 'lin':
+                    plt.contourf(lon,lat,field2D,fr.typeparams['2Dfield'][1],              cmap=fr.typeparams['2Dfield'][2],extend='both',zorder=0)
+                elif fr.typeparams['2Dfield'][5] == 'log':
+                    plt.contourf(lon,lat,field2D,np.power(10.,fr.typeparams['2Dfield'][1]),cmap=fr.typeparams['2Dfield'][2],extend='both',zorder=0,norm=mcols.LogNorm())
+            # Plot contours on top of colored field.  Only works if not overlaying nests.
+            if fr.typeparams['2Dfield'][6] is None and fr.typeparams['2Dfield'][7][0] is not None:
+                cntr = plt.contour(lon,lat,field2D,fr.typeparams['2Dfield'][7][0],colors='k',linewidths=0.5)
+                if fr.typeparams['2Dfield'][7][1] is not None:    # Label contours
+                    plt.clabel(cntr,fmt='%d',inline=False,colors='k',manual=fr.typeparams['2Dfield'][7][1])
+        # Add colorbar
+        if fr.typeparams['2Dfield'][3]:
             if fr.typeparams['2Dfield'][5] == 'lin':
                 colorbar = plt.colorbar(shrink=0.8,extend='both',ticks=fr.typeparams['2Dfield'][4])
             elif fr.typeparams['2Dfield'][5] == 'log':
                 colorbar = plt.colorbar(shrink=0.8,extend='both',ticks=np.power(10.,fr.typeparams['2Dfield'][4]))
             cbytick_obj = plt.getp(colorbar.ax.axes,'yticklabels')
             plt.setp(cbytick_obj,fontsize=fr.fontsize)
-        if fr.typeparams['2Dfield'][6] is None and fr.typeparams['2Dfield'][7][0] is not None:    # Plot contours on top of colored field
-            cntr = plt.contour(lon,lat,field2D,fr.typeparams['2Dfield'][7][0],colors='k',linewidths=0.5)
-            if fr.typeparams['2Dfield'][7][1] is not None:    # Label contours
-                plt.clabel(cntr,fmt='%d',inline=False,colors='k',manual=fr.typeparams['2Dfield'][7][1])
 
     # 2. Plot 1D field -----------------------------------------------------
     if fr.typeparams['1Dfield'][0] is not None:    # Not currently used

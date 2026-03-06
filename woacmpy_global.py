@@ -596,9 +596,9 @@ field_info = [[      0,     'dummy'],
               [    588,'tauTot_YSU',  'DER',         '',    [586], 'Total Stress - YSU (resultant) [$Pa$]'                        ],
               [    589, 'accumrain',  'DER',         '',  [66,67], 'Total Accumulated Rainfall [$mm$]'                            ],
               [    590,'accumrain_500','DER',       '',[12,66,67], 'Total Accumulated Rainfall within 500km of Storm Center [$mm$]'],
-              [    591,'maxU10_500_3doms','DER',     '',      [6], 'Max $U_{10}$ within 500km of Storm Center (calculated from all 3 domains) [$m \, s^{-1}$]'],
-              [    592,'maxULML_500_3doms','DER',    '',     [54], 'Max $U_{LML}$ within 500km of Storm Center (calculated from all 3 domains) [$m \, s^{-1}$]'],
-              [    593,'maxU10_500_singledom','DER', '',   [6,12], 'Max $U_{10}$ within 500km of Storm Center (calculated from a single selected domain) [$m \, s^{-1}$]'],
+              [    591, 'dummy'],
+              [    592, 'dummy'],
+              [    593, 'dummy'],
               [    594, 'duTanSRdz',  'DER',         '',[495,459], '$du_{Tan,SR}/dz$ [$s^{-1}$]'                                  ],
               [    595, 'duRadSRdz',  'DER',         '',[496,459], '$du_{Rad,SR}/dz$ [$s^{-1}$]'                                  ],
               [    596,'tauTan_YSU',  'DER',         '',    [586], 'Tangential Local Turbulent Stress - YSU [$Pa$]'               ],
@@ -820,7 +820,7 @@ derived_fld_indx = [6,10,12,27,32,33,40,41,45,46,47,49,52,53,54,56,59,60,63,68,6
         437,438,439,440,441,442,443,444,445,446,447,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,475,476,478,\
         479,480,481,482,483,484,485,495,496,486,487,488,489,499,490,491,492,493,494,497,498,500,501,502,503,510,527,541,549,505,506,507,508,509,\
         512,513,515,521,522,523,524,525,526,528,529,530,531,532,533,534,535,536,537,538,539,540,542,543,544,545,546,599,\
-        572,573,576,577,578,579,580,581,582,583,584,585,594,595,586,587,588,589,590,591,592,593,596,597,598,600,601,602,650,\
+        572,573,576,577,578,579,580,581,582,583,584,585,594,595,586,587,588,589,590,596,597,598,600,601,602,650,\
         698,699,700,701,702,703,704,705,706,707,708,709,710,711,712,713,714,715,716,717,718,719,720,721,722,723,724,725,726,727,\
         728,729,730,731,732,733,734,735,736,737,738,739,740,741,742,752,766,767,768,769,770,771,772,773,774,775,776,777,778,\
         779,780,781,782,783,784,785,786,787,788,789,790,\
@@ -874,11 +874,6 @@ hack2 = []
 hack3 = []
 hack4 = []
 hack5 = []
-
-# Items used for plotting maximum value of a field across all three WRF domains
-lonlatlims_MaxField = [-90,-80,20,30]    # Longitude and latitude limits for bounding box
-lon_MaxField = None    # Longitude grid
-lat_MaxField = None    # Latitude grid
 
 # DPI for saved images
 global_dpi = 100

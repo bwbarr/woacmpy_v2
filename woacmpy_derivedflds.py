@@ -1,11 +1,11 @@
 import numpy as np
 from netCDF4 import Dataset
 from datetime import datetime,timedelta
-import woacmpy_v1.woacmpy_global as wg
-import woacmpy_v1.woacmpy_classes as wc
-import woacmpy_v1.woacmpy_observations as wo
-import woacmpy_v1.woacmpy_track as wt
-from woacmpy_v1.pyhycom import thickness2depths
+import woacmpy_v2.woacmpy_global as wg
+import woacmpy_v2.woacmpy_classes as wc
+import woacmpy_v2.woacmpy_observations as wo
+import woacmpy_v2.woacmpy_track as wt
+from woacmpy_v2.pyhycom import thickness2depths
 from wrf import getvar,interplevel
 import gsw
 from spraylibs_v4.util import qsat0,satratio,stabIntM,stabIntH
@@ -1298,87 +1298,6 @@ def calculate_derived_fields():
                             print(np.nansum(totaccumFILT[-1,:,:]))
                             print('\n\n')
                             r.myfields[f][d].grdata = totaccumFILT
-
-                        # Field 591, 592: Max value of selected field through time using all 3 WRF domains
-                        elif f in [591,592]:
-                            indx = {591: 6,
-                                    592:54}
-                            Rlim = 500.    # Limit for selecting max values
-                            # Get fields and define grids for max field
-                            lon_d01_All = r.myfields[1][1].grdata    # d01 longitude [deg]
-                            lon_d02_All = r.myfields[1][2].grdata    # d02 longitude [deg]
-                            lon_d03_All = r.myfields[1][3].grdata    # d03 longitude [deg]
-                            lat_d01_All = r.myfields[2][1].grdata    # d01 latitude [deg]
-                            lat_d02_All = r.myfields[2][2].grdata    # d02 latitude [deg]
-                            lat_d03_All = r.myfields[2][3].grdata    # d03 latitude [deg]
-                            field_d01_All = np.where(r.myfields[12][1].grdata <= Rlim,r.myfields[indx[f]][1].grdata,np.nan)    # Selected field on d01, filtered by Rlim
-                            field_d02_All = np.where(r.myfields[12][2].grdata <= Rlim,r.myfields[indx[f]][2].grdata,np.nan)    # Selected field on d01, filtered by Rlim
-                            field_d03_All = np.where(r.myfields[12][3].grdata <= Rlim,r.myfields[indx[f]][3].grdata,np.nan)    # Selected field on d01, filtered by Rlim
-                            lon_vect = np.arange(wg.lonlatlims_MaxField[0],wg.lonlatlims_MaxField[1]+0.01,0.01)
-                            lat_vect = np.arange(wg.lonlatlims_MaxField[2],wg.lonlatlims_MaxField[3]+0.01,0.01)
-                            wg.lat_MaxField,wg.lon_MaxField = np.meshgrid(lat_vect,lon_vect,indexing='ij')    # Create lon/lat grids for field of max values
-                            field_max_All = []
-                            # Loop over timesteps
-                            for t in range(np.shape(lon_d01_All)[0]):
-                                # Get fields for this timestep
-                                lon_d01   =   lon_d01_All[t,:,:][~np.isnan(field_d01_All[t,:,:])]
-                                lat_d01   =   lat_d01_All[t,:,:][~np.isnan(field_d01_All[t,:,:])]
-                                field_d01 = field_d01_All[t,:,:][~np.isnan(field_d01_All[t,:,:])]
-                                lon_d02   =   lon_d02_All[t,:,:][~np.isnan(field_d02_All[t,:,:])]
-                                lat_d02   =   lat_d02_All[t,:,:][~np.isnan(field_d02_All[t,:,:])]
-                                field_d02 = field_d02_All[t,:,:][~np.isnan(field_d02_All[t,:,:])]
-                                lon_d03   =   lon_d03_All[t,:,:][~np.isnan(field_d03_All[t,:,:])]
-                                lat_d03   =   lat_d03_All[t,:,:][~np.isnan(field_d03_All[t,:,:])]
-                                field_d03 = field_d03_All[t,:,:][~np.isnan(field_d03_All[t,:,:])]
-                                # Perform interpolation
-                                lonlat_d01_forInterp = np.transpose(np.array([lon_d01.flatten(),lat_d01.flatten()]))
-                                lonlat_d02_forInterp = np.transpose(np.array([lon_d02.flatten(),lat_d02.flatten()]))
-                                lonlat_d03_forInterp = np.transpose(np.array([lon_d03.flatten(),lat_d03.flatten()]))
-                                field_d01_forInterp = field_d01.flatten()
-                                field_d02_forInterp = field_d02.flatten()
-                                field_d03_forInterp = field_d03.flatten()
-                                field_d01_remapped = griddata(lonlat_d01_forInterp,field_d01_forInterp,(ug.lon_MaxField,ug.lat_MaxField),method='linear')
-                                field_d02_remapped = griddata(lonlat_d02_forInterp,field_d02_forInterp,(ug.lon_MaxField,ug.lat_MaxField),method='linear')
-                                field_d03_remapped = griddata(lonlat_d03_forInterp,field_d03_forInterp,(ug.lon_MaxField,ug.lat_MaxField),method='linear')
-                                # Combine fields for all 3 domains for this timestep
-                                field_max_now = np.full_like(field_d01_remapped,np.nan)
-                                field_max_now[~np.isnan(field_d01_remapped)] = field_d01_remapped[~np.isnan(field_d01_remapped)]
-                                field_max_now[~np.isnan(field_d02_remapped)] = field_d02_remapped[~np.isnan(field_d02_remapped)]
-                                field_max_now[~np.isnan(field_d03_remapped)] = field_d03_remapped[~np.isnan(field_d03_remapped)]
-                                # Add to field_max_All
-                                if t == 0:
-                                    field_max_All.append(field_max_now)
-                                else:
-                                    max_update = np.fmax(field_max_All[-1],field_max_now)
-                                    field_max_All.append(max_update)
-                            field_max_All = np.array(field_max_All)
-                            print('\n')
-                            print(r.run_path)
-                            print('Max field sum (All 3 domains):')
-                            print(np.nansum(field_max_All[-1,:,:]))
-                            print('\n')
-                            r.myfields[f][d].grdata = field_max_All
-
-                        # Field 593: Max value of selected field through time using only the selected domain
-                        elif f in [593]:
-                            indx = {593:6}
-                            Rlim = 500.    # Limit for selecting max values
-                            field_All = np.where(r.myfields[12][d].grdata <= Rlim,r.myfields[indx[f]][d].grdata,np.nan)    # Selected field on selected domain, filtered by Rlim
-                            field_max_All = []
-                            for t in range(np.shape(field_All)[0]):
-                                field_max_now = field_All[t,:,:]
-                                if t == 0:
-                                    field_max_All.append(field_max_now)
-                                else:
-                                    max_update = np.fmax(field_max_All[-1],field_max_now)
-                                    field_max_All.append(max_update)
-                            field_max_All = np.array(field_max_All)
-                            print('\n')
-                            print(r.run_path)
-                            print('Max field sum (single domain):')
-                            print(np.nansum(field_max_All[-1,:,:]))
-                            print('\n')
-                            r.myfields[f][d].grdata = field_max_All
 
                         # Field 598: Product of SR uRad and equivalent potential temperature [m s-1 K]
                         elif f == 598:

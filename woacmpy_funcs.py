@@ -367,7 +367,7 @@ def import_fields():
                                     else:
                                         ncfile = r.run_path+'/output/umwmout_'+currentTime.strftime('%Y-%m-%d_%H:%M:%S')+'.nc'
                                 elif j in [7]:    # OCN domain, only single MOM6 domain used right now
-                                    ncfile = r.run_path+'/'+r.casename+'.mom6.h.'+wg.which_MOM6_vertcoord+'.'+currentTime.strftime('%Y-%m')+'.nc.'+wg.which_MOM6_tile
+                                    ncfile = r.run_path+'/'+r.casename+'.mom6.h.'+wg.which_MOM6_vertcoord+'.'+currentTime.strftime('%Y').zfill(4)+'-'+currentTime.strftime('%m')+'.nc.'+wg.which_MOM6_tile
                                 nc = Dataset(ncfile,'r')
                                 # Import fields
                                 if i == 9:    # WRF SLP, obtained using wrf python function
@@ -429,7 +429,7 @@ def import_fields():
                                 elif i in [indx('th_ocn'),indx('salinity'),indx('ucur_SX'),indx('vcur_SY'),indx('rhopot0')]:    # MOM6 3D fields
                                     r.myfields[i][i].grdata.append(nc.variables[wg.field_info[i][3]][0,:,:,:])
                                 elif i in [indx('mlotst'),indx('sst'),indx('sss'),indx('curspdsfc')]:    # MOM6 2D fields from h.sfc file
-                                    ncfile = r.run_path+'/'+r.casename+'.mom6.h.sfc.'+currentTime.strftime('%Y-%m')+'.nc.'+wg.which_MOM6_tile
+                                    ncfile = r.run_path+'/'+r.casename+'.mom6.h.sfc.'+currentTime.strftime('%Y').zfill(4)+'-'+currentTime.strftime('%m')+'.nc.'+wg.which_MOM6_tile
                                     nc = Dataset(ncfile,'r')
                                     if r.timedel[0] == 'days':    # Extract fields at selected day
                                         r.myfields[i][j].grdata.append(nc.variables[wg.field_info[i][3]][currentTime.day-1,:,:])
